@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>kino-seat-watch</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>kino-seat-watch</h1>
+      <p class="subtitle">Poll kino.kz for buyable seats and notify while watching.</p>
+
+      <form id="watch-form" onsubmit="return false;">
+        <label for="city">City</label>
+        <select id="city" name="city">
+          <option value="1">Astana</option>
+          <option value="2">Almaty</option>
+        </select>
+
+        <label for="date">Date</label>
+        <input id="date" name="date" type="date" required />
+
+        <label for="movie">Movie ID or kino.kz URL</label>
+        <input
+          id="movie"
+          name="movie"
+          type="text"
+          placeholder="12345 or https://kino.kz/movie/12345"
+          required
+        />
+
+        <label for="theatre">Theatre</label>
+        <select id="theatre" name="theatre" required></select>
+
+        <div class="actions">
+          <button type="button" id="start">Start</button>
+          <button type="button" id="stop" disabled>Stop</button>
+        </div>
+      </form>
+
+      <p id="status" class="status">idle</p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
