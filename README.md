@@ -2,7 +2,7 @@
 
 Browser alerts when seats on [kino.kz](https://kino.kz) become buyable for your cinema — not just when the show is listed.
 
-**Defaults:** The Odyssey (`12175`) · Kinopark 8 IMAX Saryarka · Astana · `2026-07-31`
+**Defaults:** Astana · Kinopark 8 IMAX Saryarka · today's date in the UI (pick city and date, then a movie from the day's list).
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Browser alerts when seats on [kino.kz](https://kino.kz) become buyable for your 
 cd worker && npm install && npx wrangler dev
 ```
 
-Open the URL wrangler prints (usually `http://127.0.0.1:8787`). Pick city and date — the movie dropdown loads titles for that day (pick a name, not an id or URL). Choose theatre → Start. Keep the tab open and allow notifications.
+Open the URL wrangler prints (usually `http://127.0.0.1:8787`). Pick city and date — the **movie name** dropdown is filled by `GET /api/movies` for that day. Choose a title, theatre → Start. Keep the tab open and allow notifications.
 
 Serves `web/` and `GET /api/buyable` as configured in `worker/wrangler.toml`.
 

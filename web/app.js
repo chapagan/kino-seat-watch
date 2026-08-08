@@ -164,7 +164,7 @@ function setWatching(watching) {
 async function startWatching() {
   const movieId = movieSelect.value;
   if (!movieId) {
-    setStatus("error: invalid movie id", "error");
+    setStatus("error: pick a movie", "error");
     return;
   }
 
