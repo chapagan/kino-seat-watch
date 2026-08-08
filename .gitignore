@@ -5,7 +5,7 @@ __pycache__/
 .venv/
 venv/
 
-# Design / agent docs
+# AI / agent docs
 docs/
 
 # PyInstaller
@@ -16,3 +16,6 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Rust
+cli/target/
