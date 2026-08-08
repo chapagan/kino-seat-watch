@@ -21,14 +21,10 @@
         <label for="date">Date</label>
         <input id="date" name="date" type="date" required />
 
-        <label for="movie">Movie ID or kino.kz URL</label>
-        <input
-          id="movie"
-          name="movie"
-          type="text"
-          placeholder="12345 or https://kino.kz/movie/12345"
-          required
-        />
+        <label for="movie">Movie</label>
+        <select id="movie" name="movie" required disabled>
+          <option value="">Loading…</option>
+        </select>
 
         <label for="theatre">Theatre</label>
         <select id="theatre" name="theatre" required></select>

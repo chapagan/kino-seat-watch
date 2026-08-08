@@ -5,13 +5,14 @@ const API_BASE = params.get("api") ?? "";
 
 const citySelect = document.getElementById("city");
 const dateInput = document.getElementById("date");
-const movieInput = document.getElementById("movie");
+const movieSelect = document.getElementById("movie");
 const theatreSelect = document.getElementById("theatre");
 const startBtn = document.getElementById("start");
 const stopBtn = document.getElementById("stop");
 const statusEl = document.getElementById("status");
 
 let pollTimer = null;
+let moviesRequestId = 0;
 
 function todayIso() {
   const d = new Date();
@@ -37,16 +38,68 @@ function fillTheatres(cityId) {
   }
 }
 
-function parseMovieId(raw) {
-  const trimmed = raw.trim();
-  const match = trimmed.match(/\/movie\/(\d+)/);
-  if (match) return match[1];
-  const n = parseInt(trimmed, 10);
-  return Number.isFinite(n) ? String(n) : null;
+async function loadMovies() {
+  const reqId = ++moviesRequestId;
+  const cityId = citySelect.value;
+  const date = dateInput.value;
+  movieSelect.disabled = true;
+  movieSelect.innerHTML = "";
+  const loading = document.createElement("option");
+  loading.value = "";
+  loading.textContent = "Loading…";
+  movieSelect.appendChild(loading);
+  startBtn.disabled = true;
+
+  if (!date) {
+    loading.textContent = "Pick a date";
+    return;
+  }
+
+  try {
+    const qs = new URLSearchParams({ cityId, date });
+    const resp = await fetch(`${API_BASE}/api/movies?${qs}`);
+    const data = await resp.json();
+    if (reqId !== moviesRequestId) return;
+    movieSelect.innerHTML = "";
+    if (!resp.ok || data.error) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Failed to load movies";
+      movieSelect.appendChild(opt);
+      setStatus("error", "error");
+      return;
+    }
+    const movies = data.movies ?? [];
+    if (movies.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No movies for this day";
+      movieSelect.appendChild(opt);
+      setStatus("No movies for this day");
+      return;
+    }
+    for (const m of movies) {
+      const opt = document.createElement("option");
+      opt.value = String(m.id);
+      opt.textContent = m.name;
+      movieSelect.appendChild(opt);
+    }
+    movieSelect.disabled = false;
+    startBtn.disabled = false;
+    setStatus("idle");
+  } catch {
+    if (reqId !== moviesRequestId) return;
+    movieSelect.innerHTML = "";
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Failed to load movies";
+    movieSelect.appendChild(opt);
+    setStatus("error", "error");
+  }
 }
 
 async function pollBuyable() {
-  const movieId = parseMovieId(movieInput.value);
+  const movieId = movieSelect.value;
   const date = dateInput.value;
   const cityId = citySelect.value;
   const theatre = theatreSelect.value;
@@ -100,16 +153,16 @@ async function pollBuyable() {
 }
 
 function setWatching(watching) {
-  startBtn.disabled = watching;
+  startBtn.disabled = watching || !movieSelect.value;
   stopBtn.disabled = !watching;
   citySelect.disabled = watching;
   dateInput.disabled = watching;
-  movieInput.disabled = watching;
+  movieSelect.disabled = watching;
   theatreSelect.disabled = watching;
 }
 
 async function startWatching() {
-  const movieId = parseMovieId(movieInput.value);
+  const movieId = movieSelect.value;
   if (!movieId) {
     setStatus("error: invalid movie id", "error");
     return;
@@ -133,9 +186,14 @@ function stopWatching() {
   setStatus("idle");
 }
 
-citySelect.addEventListener("change", () => fillTheatres(citySelect.value));
+citySelect.addEventListener("change", () => {
+  fillTheatres(citySelect.value);
+  loadMovies();
+});
+dateInput.addEventListener("change", () => loadMovies());
 startBtn.addEventListener("click", () => startWatching());
 stopBtn.addEventListener("click", () => stopWatching());
 
 dateInput.value = todayIso();
 fillTheatres(citySelect.value);
+loadMovies();
