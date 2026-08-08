@@ -1,0 +1,46 @@
+name: Build CLI
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact: kino-seat-watch-macos
+            binary: kino-seat-watch
+          - os: windows-latest
+            artifact: kino-seat-watch-windows.exe
+            binary: kino-seat-watch.exe
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        working-directory: cli
+        run: cargo build --release
+
+      - name: Stage artifact (macOS)
+        if: runner.os == 'macOS'
+        run: cp cli/target/release/${{ matrix.binary }} ${{ matrix.artifact }}
+
+      - name: Stage artifact (Windows)
+        if: runner.os == 'Windows'
+        run: copy cli\target\release\${{ matrix.binary }} ${{ matrix.artifact }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error

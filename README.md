@@ -1,47 +1,58 @@
 # kino-seat-watch
 
-Desktop alerts when seats on [kino.kz](https://kino.kz) become buyable for your cinema — not just when the show is listed.
+Alerts when seats on [kino.kz](https://kino.kz) become buyable for your cinema — not just when the show is listed.
 
-**Default:** The Odyssey (`12175`) · Kinopark 8 IMAX Saryarka · Astana · `2026-07-31`
+**Defaults:** The Odyssey (`12175`) · Kinopark 8 IMAX Saryarka · Astana · `2026-07-31`
 
-## Run (needs Python)
+## Web
+
+Open the deployed Worker URL (static UI + `/api/buyable` proxy). After first deploy, use your `*.workers.dev` URL or custom domain.
+
+Local dev:
 
 ```bash
-python3 watch.py
-python3 watch.py --once
+cd worker && npm install && npx wrangler dev
 ```
 
-Ctrl+C to stop.
+Serves `web/` assets and the buyable API as configured in `worker/wrangler.toml`.
 
-## Run (no Python)
+### Deploy (GitHub Actions)
 
-| OS | File |
+Push to `main` runs `.github/workflows/deploy-worker.yml`. Add a repository secret:
+
+| Secret | Purpose |
 |---|---|
-| macOS | `dist/kino-seat-watch-macos` |
-| Windows | `dist/kino-seat-watch-windows.exe` |
+| `CLOUDFLARE_API_TOKEN` | Wrangler deploy (Workers + assets) |
 
-Same flags as below. macOS: right-click → Open the first time if Gatekeeper blocks it.
+Manual deploy: `cd worker && npx wrangler deploy`
 
-## Options
+## CLI
 
 ```bash
-python3 watch.py --list-theatres
-python3 watch.py --movie-id 12175 --date 2026-07-31 --city-id 1 \
-  --theatre "Kinopark 8 IMAX Saryarka" --interval 60
+cd cli
+cargo run -- --once
+cargo run -- --list-theatres
 ```
+
+Release binaries: tag `v*` (e.g. `v0.1.0`) or run **Build CLI** workflow manually. Artifacts: `kino-seat-watch-macos`, `kino-seat-watch-windows.exe`.
+
+Build locally: `cd cli && cargo build --release` → `target/release/kino-seat-watch` (`.exe` on Windows).
+
+### Options
 
 | Flag | Default |
 |---|---|
-| `--movie-id` | `12175` (from `/movie/<id>`) |
+| `--movie-id` | `12175` (bare id or `/movie/<id>` URL) |
 | `--date` | `2026-07-31` |
-| `--theatre` | exact name from `--list-theatres` |
+| `--theatre` | `Kinopark 8 IMAX Saryarka` (exact name from `--list-theatres`) |
 | `--city-id` | `1` Astana · `2` Almaty |
 | `--interval` | `60` seconds |
-| `--once` | single check |
+| `--once` | single check and exit |
+| `--list-theatres` | print static cinema list for `--city-id` |
 
-## Build binaries
+Example:
 
 ```bash
-./scripts/build-macos.sh                 # → dist/kino-seat-watch-macos
-.\scripts\build-windows.ps1              # on Windows → dist\kino-seat-watch-windows.exe
+cargo run -- --movie-id 12175 --date 2026-07-31 --city-id 1 \
+  --theatre "Kinopark 8 IMAX Saryarka" --interval 60
 ```
