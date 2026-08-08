@@ -1,3 +1,5 @@
+import { fetchMoviesForDay } from "./movies.js";
+
 const TRPC_URL = "https://kino.kz/api/trpc/sessions.getSessions";
 const HALL_PLAN_URL =
   "https://api.kino.kz/new-mediator/seances/hall-plan-prices";
@@ -128,6 +130,20 @@ async function handleBuyable(url) {
   });
 }
 
+async function handleMovies(url) {
+  const cityId = url.searchParams.get("cityId");
+  const date = url.searchParams.get("date");
+  if (!cityId || !date) {
+    return badRequest("missing cityId or date");
+  }
+  try {
+    const movies = await fetchMoviesForDay(cityId, date);
+    return jsonResponse({ movies });
+  } catch {
+    return jsonResponse({ error: "movies fetch failed" }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -138,6 +154,10 @@ export default {
 
     if (url.pathname === "/api/buyable" && request.method === "GET") {
       return handleBuyable(url);
+    }
+
+    if (url.pathname === "/api/movies" && request.method === "GET") {
+      return handleMovies(url);
     }
 
     if (env.ASSETS) {
