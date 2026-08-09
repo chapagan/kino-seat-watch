@@ -8,11 +8,9 @@ venv/
 # AI / agent docs
 docs/
 
-# PyInstaller
-build/
-dist/
-*.manifest
-
 # OS
 .DS_Store
 Thumbs.db
+
+# Agent scratch
+.superpowers/

@@ -107,3 +107,9 @@ button:disabled {
   border-left-color: #dc2626;
   background: #fef2f2;
 }
+
+.last-check {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}

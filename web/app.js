@@ -10,6 +10,7 @@ const theatreSelect = document.getElementById("theatre");
 const startBtn = document.getElementById("start");
 const stopBtn = document.getElementById("stop");
 const statusEl = document.getElementById("status");
+const lastCheckEl = document.getElementById("last-check");
 
 let pollTimer = null;
 let moviesRequestId = 0;
@@ -20,6 +21,14 @@ function todayIso() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function markLastCheck() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  lastCheckEl.textContent = `Last check: ${hh}:${mm}:${ss}`;
 }
 
 function setStatus(text, className = "") {
@@ -106,6 +115,7 @@ async function pollBuyable() {
 
   if (!movieId || !date || !theatre) {
     setStatus("error", "error");
+    markLastCheck();
     return;
   }
 
@@ -119,6 +129,7 @@ async function pollBuyable() {
 
   try {
     const resp = await fetch(url);
+    markLastCheck();
     if (!resp.ok) {
       setStatus("error", "error");
       return;
@@ -140,15 +151,62 @@ async function pollBuyable() {
     }
 
     const times = data.times ?? [];
-    setStatus(`buyable: ${times.join(", ")}`, "buyable");
-
-    if (Notification.permission === "granted") {
-      new Notification("kino.kz seats", {
-        body: `${theatre}: ${times.join(", ")}`,
-      });
-    }
+    const note =
+      Notification.permission === "granted"
+        ? ""
+        : " (browser banner blocked — beep still plays)";
+    setStatus(`buyable: ${times.join(", ")}${note}`, "buyable");
+    notifyBuyable(theatre, times);
   } catch {
+    markLastCheck();
     setStatus("error", "error");
+  }
+}
+
+function playAlertBeep() {
+  try {
+    const ctx = new AudioContext();
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    // Near-max; browsers still clamp to avoid clipping damage
+    master.gain.value = 1;
+    master.connect(ctx.destination);
+
+    const beep = (start, freq, dur) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(1, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    };
+
+    // Three-tone "alert" pattern
+    beep(now, 880, 0.12);
+    beep(now + 0.16, 1175, 0.12);
+    beep(now + 0.32, 1480, 0.18);
+
+    setTimeout(() => ctx.close(), 700);
+  } catch {
+    // Audio may be blocked; banner still attempted below.
+  }
+}
+
+function notifyBuyable(theatre, times) {
+  playAlertBeep();
+  if (Notification.permission !== "granted") return;
+  try {
+    new Notification("kino.kz seats", {
+      body: `${theatre}: ${times.join(", ")}`,
+      silent: false,
+    });
+  } catch {
+    // Some browsers only allow notifications via service worker.
   }
 }
 
@@ -171,6 +229,9 @@ async function startWatching() {
   if (Notification.permission === "default") {
     await Notification.requestPermission();
   }
+  if (Notification.permission !== "granted") {
+    setStatus("watching (notifications blocked — check site settings)", "error");
+  }
 
   setWatching(true);
   await pollBuyable();
@@ -184,6 +245,7 @@ function stopWatching() {
   }
   setWatching(false);
   setStatus("idle");
+  lastCheckEl.textContent = "Last check: —";
 }
 
 citySelect.addEventListener("change", () => {
